@@ -32,6 +32,7 @@
   #menuBtn .lbl { font-size: 13px; color: var(--sub); }
   #menu { position: absolute; right: 12px; top: 64px; background: var(--card); border: 2px solid var(--line);
     border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.12); overflow: hidden; min-width: 240px; }
+  #menu { max-height: calc(100vh - 84px); overflow-y: auto; }
   #menu[hidden] { display: none; }
   #menu button { display: block; width: 100%; text-align: left; font-size: 23px; padding: 20px 22px; border: none; background: none; }
   #menu button + button { border-top: 1px solid var(--line); }
@@ -40,19 +41,43 @@
   .tools select { font: inherit; font-size: 19px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); flex: 1 1 220px; }
   #onlyUnknown { font-size: 19px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); }
   #onlyUnknown[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
-  #count { width: 100%; max-width: 560px; font-size: 17px; color: var(--sub); margin-top: 10px; }
+  #count { width: 100%; max-width: 560px; font-size: 19px; color: var(--sub); margin-top: 10px; }
   .list-head { width: 100%; max-width: 560px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .back { font-size: 22px; padding: 12px 18px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); }
   #items { width: 100%; max-width: 560px; margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
-  .card .date { font-size: 18px; color: var(--sub); }
+  .card .date { font-size: 19px; color: var(--sub); }
   .card .title { font-size: 25px; font-weight: 700; margin: 6px 0; }
   .card .title.wait { color: var(--sub); font-weight: 500; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-  .chip { font-size: 18px; background: var(--chip); border-radius: 999px; padding: 4px 12px; }
+  .chip { font-size: 19px; background: var(--chip); border-radius: 999px; padding: 4px 12px; }
   .card .sum { font-size: 21px; line-height: 1.5; }
-  .card a { display: inline-block; margin-top: 10px; font-size: 19px; color: #1a5fb4; }
-  .empty { font-size: 22px; color: var(--sub); text-align: center; margin-top: 40px; }
+  .card a { display: inline-flex; align-items: center; min-height: 48px; margin-top: 8px; padding: 0 16px; font-size: 20px; color: #1a5fb4; border: 2px solid #c9d8ef; border-radius: 12px; text-decoration: none; }
+  .empty { font-size: 22px; color: var(--sub); text-align: center; margin-top: 40px; white-space: pre-line; }
+  .wrap { width: 100%; max-width: 560px; margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .lead { width: 100%; max-width: 560px; font-size: 20px; color: var(--sub); margin: 10px 0 0; line-height: 1.5; }
+  #ideaBtn { margin-top: 18px; font-size: 22px; padding: 14px 22px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); }
+  #ideaBox { width: 100%; max-width: 460px; margin-top: 14px; background: #fff8e6; border: 2px solid #f0d9a0; border-radius: 18px; padding: 18px 20px; text-align: center; }
+  #ideaBox[hidden] { display: none; }
+  #ideaText { font-size: 24px; line-height: 1.5; word-break: keep-all; }
+  #ideaNext { margin-top: 12px; font-size: 19px; padding: 10px 18px; border-radius: 12px; border: 2px solid #f0d9a0; background: #fff; }
+  .decade { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; width: 100%; text-align: left; font: inherit; }
+  .decade[aria-expanded="true"] { border-color: var(--ink); }
+  .decade .row { display: flex; align-items: center; gap: 10px; }
+  .decade .lbl { font-size: 20px; font-weight: 700; min-width: 92px; }
+  .decade .bar { flex: 1; height: 18px; background: var(--chip); border-radius: 999px; overflow: hidden; }
+  .decade .bar > i { display: block; height: 100%; background: var(--red); border-radius: 999px; }
+  .decade .num { font-size: 18px; color: var(--sub); min-width: 44px; text-align: right; }
+  .decade.empty-dec .lbl, .decade.empty-dec .num { color: #b3a594; }
+  .sub-list { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 6px; }
+  .sub-list[hidden] { display: none; }
+  .topic-btn { font-size: 20px; padding: 10px 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); }
+  .topic-btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .topics { display: flex; flex-wrap: wrap; gap: 10px; }
+  .idea-item { background: #fff8e6; border: 1px solid #f0d9a0; border-radius: 14px; padding: 14px 16px; font-size: 21px; line-height: 1.5; word-break: keep-all; }
+  .search-row { width: 100%; max-width: 560px; display: flex; gap: 10px; margin-top: 14px; }
+  .search-row input { flex: 1; font: inherit; font-size: 21px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--line); min-width: 0; }
+  .search-row button { font-size: 20px; padding: 12px 18px; border-radius: 12px; border: none; background: var(--ink); color: #fff; }
 </style>
 </head>
 <body>
@@ -62,8 +87,12 @@
     <span class="bars">☰</span><span class="lbl">메뉴</span>
   </button>
   <div id="menu" hidden>
-    <button id="toRecMenu" type="button">🎙 녹음하기</button>
-    <button id="toList" type="button">📖 저장된 녹음 보기</button>
+    <button type="button" data-go="rec">🎙 녹음하기</button>
+    <button type="button" data-go="list">📖 저장된 녹음 보기</button>
+    <button type="button" data-go="time">📈 시기별로 보기</button>
+    <button type="button" data-go="topic">🏷 주제별로 보기</button>
+    <button type="button" data-go="ideas">💡 이야기 거리</button>
+    <button type="button" data-go="search">🔎 이야기 찾기</button>
   </div>
 </header>
 
@@ -74,12 +103,17 @@
   <div id="timer"></div>
   <div id="status" role="status" aria-live="polite"></div>
   <div id="pending"></div>
+  <button id="ideaBtn" type="button">💡 이야기 주제 추천받기</button>
+  <div id="ideaBox" hidden>
+    <div id="ideaText"></div>
+    <button id="ideaNext" type="button">다른 주제 보기</button>
+  </div>
 </section>
 
 <section id="v-list" class="view">
   <div class="list-head">
     <h1>저장된 녹음</h1>
-    <button class="back" id="toRec" type="button">← 돌아가기</button>
+    <button class="back" type="button" data-go="rec">← 녹음하기</button>
   </div>
   <div class="tools">
     <select id="sortBy" aria-label="정렬">
@@ -88,10 +122,37 @@
       <option value="story-asc">이야기 시기 · 옛날부터</option>
       <option value="story-desc">이야기 시기 · 최근부터</option>
     </select>
-    <button id="onlyUnknown" type="button" aria-pressed="false">시기 미상만</button>
+    <button id="onlyUnknown" type="button" aria-pressed="false">시기 모르는 것만</button>
   </div>
   <div id="count"></div>
   <div id="items"></div>
+</section>
+
+<section id="v-time" class="view">
+  <div class="list-head"><h1>시기별로 보기</h1><button class="back" type="button" data-go="rec">← 녹음하기</button></div>
+  <p class="lead">막대를 누르면 그 시기 이야기를 볼 수 있어요. 빈 막대는 아직 들려주지 않은 시기예요.</p>
+  <div id="timeline" class="wrap"></div>
+</section>
+
+<section id="v-topic" class="view">
+  <div class="list-head"><h1>주제별로 보기</h1><button class="back" type="button" data-go="rec">← 녹음하기</button></div>
+  <div id="topics" class="wrap topics"></div>
+  <div id="topicItems" class="wrap"></div>
+</section>
+
+<section id="v-ideas" class="view">
+  <div class="list-head"><h1>이야기 거리</h1><button class="back" type="button" data-go="rec">← 녹음하기</button></div>
+  <p class="lead">지금까지 들려준 이야기를 보고 새로운 주제를 골랐어요. 마음에 드는 주제로 녹음해 보세요.</p>
+  <div id="ideaList" class="wrap"></div>
+</section>
+
+<section id="v-search" class="view">
+  <div class="list-head"><h1>이야기 찾기</h1><button class="back" type="button" data-go="rec">← 녹음하기</button></div>
+  <form class="search-row" id="searchForm">
+    <input id="q" type="search" placeholder="예: 부산, 어머니, 군대" enterkeyhint="search">
+    <button type="submit">찾기</button>
+  </form>
+  <div id="searchItems" class="wrap"></div>
 </section>
 
 <script>
@@ -120,7 +181,7 @@ const CONFIG = {
 })();
 
 const HINT_IDLE = '빨간 버튼을 누르고\n대략적인 시기와 함께\n기억나는 일들을 말씀해주세요';
-const HINT_REC = '말씀이 끝나면\n버튼을 한 번 더 누르세요';
+const HINT_REC = '이야기가 끝나면\n버튼을 한 번 더 눌러 주세요';
 
 const $ = (id) => document.getElementById(id);
 const inAppsScript = typeof google !== 'undefined' && google.script && google.script.run;
@@ -197,13 +258,13 @@ function setIdle() {
 async function start() {
   setStatus('');
   if (!window.MediaRecorder || !navigator.mediaDevices) {
-    setStatus('이 폰에서는 녹음이 안 돼요.\n가족에게 알려주세요', 'err');
+    setStatus('이 휴대폰에서는 녹음할 수 없어요.\n가족에게 이 화면을 보여 주세요', 'err');
     return;
   }
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch (e) {
-    setStatus('마이크를 쓸 수 없어요.\n가족에게 알려주세요', 'err');
+    setStatus('마이크를 쓸 수 없어요.\n가족에게 이 화면을 보여 주세요', 'err');
     return;
   }
   const mimeType = pickMime();
@@ -247,7 +308,7 @@ async function onStopped() {
   setIdle();
 
   if (durationSec < 2 || blob.size < 1000) {
-    setStatus('너무 짧아서 저장하지 않았어요');
+    setStatus('2초보다 길게 녹음하면 저장할 수 있어요');
     return;
   }
 
@@ -266,9 +327,9 @@ async function onStopped() {
   $('rec').disabled = false;
 
   if (ok) {
-    setStatus(autoStopped ? '길어서 먼저 저장했어요 ✓\n버튼을 누르면 이어서 녹음돼요' : '저장됐어요 ✓', 'ok');
+    setStatus(autoStopped ? '40분이 지나서 먼저 저장했어요.\n버튼을 누르면 이어서 녹음할 수 있어요' : '저장했어요', 'ok');
   } else {
-    setStatus('인터넷이 안 돼서 폰에 보관했어요.\n연결되면 자동으로 보내요', 'err');
+    setStatus('휴대폰에 먼저 보관했어요.\n인터넷이 연결되면 보낼게요');
   }
   updatePending();
 }
@@ -315,7 +376,7 @@ async function flushQueue() {
 
 async function updatePending() {
   const n = (await queueAll()).length;
-  $('pending').textContent = n ? '아직 못 보낸 녹음 ' + n + '개 (연결되면 자동 전송)' : '';
+  $('pending').textContent = n ? '보낼 녹음이 ' + n + '개 있어요. 인터넷이 연결되면 보낼게요' : '';
 }
 
 /* ===== 지난 이야기 ===== */
@@ -345,9 +406,10 @@ async function loadList() {
   try {
     const r = await call({ action: 'list' });
     allItems = r.items || [];
+    loadedAt = Date.now();
     render();
   } catch (e) {
-    box.replaceChildren(msg('불러오지 못했어요.\n잠시 후 다시 열어주세요'));
+    box.replaceChildren(msg('불러오지 못했어요.\n잠시 뒤에 다시 열어 주세요'));
   }
 }
 
@@ -381,47 +443,199 @@ function render() {
   const items = sortedItems();
   const unknownCount = allItems.filter(isUnknown).length;
   $('count').textContent = allItems.length
-    ? (onlyUnknown ? '시기 미상 ' + items.length + '개' : '전체 ' + allItems.length + '개' + (unknownCount ? ' (시기 미상 ' + unknownCount + '개)' : ''))
+    ? (onlyUnknown ? '시기를 모르는 녹음 ' + items.length + '개' : '모두 ' + allItems.length + '개' + (unknownCount ? ' · 시기를 모르는 녹음 ' + unknownCount + '개' : ''))
     : '';
   if (!items.length) {
-    box.replaceChildren(msg(allItems.length ? '해당하는 녹음이 없어요' : '아직 저장된 녹음이 없어요'));
+    box.replaceChildren(msg(allItems.length ? '고른 조건에 맞는 녹음을 찾지 못했어요' : '첫 이야기를 녹음해 보세요'));
     return;
   }
-  const frag = document.createDocumentFragment();
-  for (const it of items) {
-    const card = el('article', 'card');
-    const d = durText(it.durationSec);
-    card.appendChild(el('div', 'date', it.date + (d ? ' · ' + d : '')));
+  box.replaceChildren(cardsFragment(items));
+}
 
-    const done = it.status === '완료';
-    const titleText = it.title || (done ? '(제목 없음)' : (String(it.status).indexOf('오류') === 0 ? '정리하지 못했어요 (음성은 저장됨)' : '내용을 정리하는 중이에요…'));
-    card.appendChild(el('div', 'title' + (it.title ? '' : ' wait'), titleText));
-
-    if (it.period || it.topic || it.year) {
-      const chips = el('div', 'chips');
-      if (it.year && (!it.period || it.period.indexOf(String(it.year)) < 0)) chips.appendChild(el('span', 'chip', it.year + '년경'));
-      if (it.period) chips.appendChild(el('span', 'chip', it.period));
-      if (it.topic) chips.appendChild(el('span', 'chip', it.topic));
-      card.appendChild(chips);
-    }
-    if (it.summary) card.appendChild(el('div', 'sum', it.summary));
-
-    if (it.url && it.url.indexOf('https://drive.google.com/') === 0) {
-      const a = el('a', '', '▶ 음성 듣기');
-      a.href = it.url;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      card.appendChild(a);
-    }
-    frag.appendChild(card);
+function makeCard(it) {
+  const card = el('article', 'card');
+  const d = durText(it.durationSec);
+  card.appendChild(el('div', 'date', it.date + (d ? ' · ' + d : '')));
+  const done = it.status === '완료';
+  const titleText = it.title || (done ? '(제목 없음)' : (String(it.status).indexOf('오류') === 0 ? '목소리는 저장했어요. 내용은 다시 정리할게요' : '내용을 정리하는 중이에요…'));
+  card.appendChild(el('div', 'title' + (it.title ? '' : ' wait'), titleText));
+  if (it.period || it.topic || it.year) {
+    const chips = el('div', 'chips');
+    if (it.year && (!it.period || it.period.indexOf(String(it.year)) < 0)) chips.appendChild(el('span', 'chip', it.year + '년경'));
+    if (it.period) chips.appendChild(el('span', 'chip', it.period));
+    if (it.topic) chips.appendChild(el('span', 'chip', it.topic));
+    card.appendChild(chips);
   }
+  if (it.summary) card.appendChild(el('div', 'sum', it.summary));
+  if (it.url && it.url.indexOf('https://drive.google.com/') === 0) {
+    const a = el('a', '', '▶ 목소리 듣기');
+    a.href = it.url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    card.appendChild(a);
+  }
+  return card;
+}
+
+function cardsFragment(items) {
+  const frag = document.createDocumentFragment();
+  for (const it of items) frag.appendChild(makeCard(it));
+  return frag;
+}
+
+/* 목록을 한 번 불러와 여러 화면에서 같이 씀 */
+let loadedAt = 0;
+async function ensureItems(box) {
+  if (Date.now() - loadedAt < 60 * 1000) return true;
+  box.replaceChildren(msg('불러오는 중이에요…'));
+  try {
+    const r = await call({ action: 'list' });
+    allItems = r.items || [];
+    loadedAt = Date.now();
+    return true;
+  } catch (e) {
+    box.replaceChildren(msg('불러오지 못했어요.\n잠시 뒤에 다시 열어 주세요'));
+    return false;
+  }
+}
+
+/* ===== 시기별로 보기 ===== */
+async function openTimeline() {
+  const box = $('timeline');
+  if (!(await ensureItems(box))) return;
+  const done = allItems.filter((it) => it.status === '완료');
+  const dated = done.filter((it) => it.year);
+  if (!done.length) { box.replaceChildren(msg('이야기를 녹음하면 여기에 시기별로 모여요')); return; }
+  const groups = new Map();
+  for (const it of dated) {
+    const d = Math.floor(it.year / 10) * 10;
+    if (!groups.has(d)) groups.set(d, []);
+    groups.get(d).push(it);
+  }
+  const decades = [];
+  if (dated.length) {
+    const ys = [...groups.keys()];
+    for (let d = Math.min(...ys); d <= Math.max(...ys); d += 10) decades.push(d); // 빈 시기도 보이게
+  }
+  const unknown = done.filter((it) => !it.year);
+  const max = Math.max(1, ...[...groups.values()].map((g) => g.length), unknown.length);
+  const frag = document.createDocumentFragment();
+  const addRow = (label, items) => {
+    const btn = el('button', 'decade' + (items.length ? '' : ' empty-dec'));
+    btn.type = 'button';
+    btn.setAttribute('aria-expanded', 'false');
+    const row = el('div', 'row');
+    row.appendChild(el('span', 'lbl', label));
+    const bar = el('span', 'bar');
+    const fill = el('i');
+    fill.style.width = Math.round((items.length / max) * 100) + '%';
+    bar.appendChild(fill);
+    row.appendChild(bar);
+    row.appendChild(el('span', 'num', items.length + '개'));
+    btn.appendChild(row);
+    const list = el('div', 'sub-list');
+    list.hidden = true;
+    btn.addEventListener('click', () => {
+      if (!items.length) return;
+      const open = list.hidden;
+      list.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      if (open && !list.childElementCount) list.appendChild(cardsFragment(items.slice().sort((a, b) => a.year - b.year)));
+    });
+    frag.appendChild(btn);
+    frag.appendChild(list);
+  };
+  for (const d of decades) addRow(d + '년대', groups.get(d) || []);
+  if (unknown.length) addRow('시기 모름', unknown);
   box.replaceChildren(frag);
 }
 
+/* ===== 주제별로 보기 ===== */
+let currentTopic = '';
+async function openTopics() {
+  const box = $('topics');
+  if (!(await ensureItems(box))) return;
+  const done = allItems.filter((it) => it.status === '완료');
+  const counts = new Map();
+  for (const it of done) {
+    const t = it.topic || '기타';
+    counts.set(t, (counts.get(t) || 0) + 1);
+  }
+  if (!counts.size) { box.replaceChildren(msg('이야기를 녹음하면 여기에 주제별로 모여요')); $('topicItems').replaceChildren(); return; }
+  const frag = document.createDocumentFragment();
+  for (const [t, n] of [...counts.entries()].sort((a, b) => b[1] - a[1])) {
+    const b = el('button', 'topic-btn', t + ' ' + n);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(t === currentTopic));
+    b.addEventListener('click', () => { currentTopic = t; openTopics(); });
+    frag.appendChild(b);
+  }
+  box.replaceChildren(frag);
+  const items = currentTopic ? done.filter((it) => (it.topic || '기타') === currentTopic) : [];
+  $('topicItems').replaceChildren(items.length ? cardsFragment(items) : msg('위에서 주제를 골라 주세요'));
+}
+
+/* ===== 이야기 거리 ===== */
+let ideas = [], ideaIdx = -1, ideasAt = 0;
+async function loadIdeas() {
+  if (ideas.length && Date.now() - ideasAt < 10 * 60 * 1000) return ideas;
+  const r = await call({ action: 'ideas' });
+  ideas = (r.items || []).slice();
+  for (let i = ideas.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ideas[i], ideas[j]] = [ideas[j], ideas[i]]; }
+  ideasAt = Date.now();
+  ideaIdx = -1;
+  return ideas;
+}
+async function nextIdea() {
+  $('ideaBox').hidden = false;
+  $('ideaText').textContent = '주제를 고르는 중이에요…';
+  try {
+    await loadIdeas();
+    if (!ideas.length) throw new Error('none');
+    ideaIdx = (ideaIdx + 1) % ideas.length;
+    $('ideaText').textContent = ideas[ideaIdx];
+  } catch (e) {
+    $('ideaText').textContent = '어릴 적 고향 이야기는 어떠세요?';
+  }
+}
+async function openIdeas() {
+  const box = $('ideaList');
+  box.replaceChildren(msg('불러오는 중이에요…'));
+  try {
+    await loadIdeas();
+    const frag = document.createDocumentFragment();
+    for (const q of ideas) frag.appendChild(el('div', 'idea-item', q));
+    box.replaceChildren(frag);
+  } catch (e) {
+    box.replaceChildren(msg('불러오지 못했어요.\n잠시 뒤에 다시 열어 주세요'));
+  }
+}
+
+/* ===== 이야기 찾기 ===== */
+async function runSearch(q) {
+  const box = $('searchItems');
+  if (!q.trim()) { box.replaceChildren(msg('찾을 낱말을 적어 주세요')); return; }
+  box.replaceChildren(msg('찾는 중이에요…'));
+  try {
+    await ensureItems(box);
+    const r = await call({ action: 'search', q });
+    const ids = new Set(r.ids || []);
+    const items = allItems.filter((it) => ids.has(it.id));
+    box.replaceChildren(items.length ? cardsFragment(items) : msg('"' + q + '"이(가) 나오는 이야기를 찾지 못했어요.\n다른 낱말로 찾아보세요'));
+  } catch (e) {
+    box.replaceChildren(msg('찾기에 실패했어요.\n잠시 뒤에 다시 해 주세요'));
+  }
+}
+
+const VIEWS = ['rec', 'list', 'time', 'topic', 'ideas', 'search'];
 function show(view) {
-  $('v-rec').classList.toggle('on', view === 'rec');
-  $('v-list').classList.toggle('on', view === 'list');
+  for (const v of VIEWS) $('v-' + v).classList.toggle('on', v === view);
   window.scrollTo(0, 0);
+  if (view === 'list') loadList();
+  if (view === 'time') openTimeline();
+  if (view === 'topic') openTopics();
+  if (view === 'ideas') openIdeas();
+  if (view === 'search') setTimeout(() => $('q').focus(), 50);
 }
 
 /* ===== 시작 ===== */
@@ -440,19 +654,19 @@ $('menuBtn').addEventListener('click', (e) => {
 document.addEventListener('click', (e) => {
   if (!$('menu').hidden && !$('menu').contains(e.target)) setMenu(false);
 });
-$('toList').addEventListener('click', () => {
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
   setMenu(false);
-  show('list');
-  loadList();
-});
-$('toRecMenu').addEventListener('click', () => { setMenu(false); show('rec'); });
+  show(b.dataset.go);
+}));
+$('ideaBtn').addEventListener('click', nextIdea);
+$('ideaNext').addEventListener('click', nextIdea);
+$('searchForm').addEventListener('submit', (e) => { e.preventDefault(); $('q').blur(); runSearch($('q').value); });
 $('sortBy').addEventListener('change', render);
 $('onlyUnknown').addEventListener('click', () => {
   onlyUnknown = !onlyUnknown;
   $('onlyUnknown').setAttribute('aria-pressed', String(onlyUnknown));
   render();
 });
-$('toRec').addEventListener('click', () => show('rec'));
 window.addEventListener('online', flushQueue);
 window.addEventListener('beforeunload', (e) => {
   if (rec && rec.state === 'recording') { e.preventDefault(); e.returnValue = ''; }
@@ -460,7 +674,7 @@ window.addEventListener('beforeunload', (e) => {
 
 setIdle();
 if (!CONFIG.ACCESS_KEY || !CONFIG.API_URL) {
-  setStatus('링크가 올바르지 않아요.\n가족에게 알려주세요', 'err');
+  setStatus('링크에 필요한 정보가 빠졌어요.\n가족에게 이 화면을 보여 주세요', 'err');
   $('rec').disabled = true;
 } else {
   flushQueue();
