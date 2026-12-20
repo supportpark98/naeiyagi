@@ -164,6 +164,32 @@
   .menu-icon { width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--g100);
     display: flex; align-items: center; justify-content: center; font-size: 26px; }
   .sheet .btn { width: 100%; margin-top: 10px; }
+
+  /* ---------- 개발자 모드 ---------- */
+  .dev-foot { padding: 48px 20px calc(36px + env(safe-area-inset-bottom)); text-align: center; }
+  .dev-foot button { font-size: 15px; color: var(--g400); padding: 10px 14px; }
+  .dev-badge { display: inline-block; margin-bottom: 6px; font-size: 14px; color: var(--red); font-weight: 600; }
+  .card { position: relative; }
+  .card-del { position: absolute; top: 12px; right: 12px; height: 40px; padding: 0 12px; border-radius: 12px;
+    background: var(--red-bg); color: var(--red); font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+  .card-del svg { width: 18px; height: 18px; }
+  .card-del:active { background: #ffdcdc; }
+  .card.has-del .card-meta { padding-right: 84px; }
+
+  /* ---------- 확인 창 ---------- */
+  .dialog { position: fixed; z-index: 51; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: calc(100% - 40px); max-width: 360px; background: var(--white); border-radius: 24px; padding: 24px 20px 20px; }
+  .dialog h3 { margin: 0; font-size: 22px; line-height: 1.4; font-weight: 700; }
+  .dialog p { margin: 8px 0 0; font-size: 18px; line-height: 1.5; color: var(--g600); white-space: pre-line; }
+  .dialog input { width: 100%; margin-top: 18px; height: 56px; border: none; border-radius: 14px; background: var(--g100);
+    padding: 0 16px; font-size: 22px; letter-spacing: 6px; outline: none; }
+  .dialog input:focus { box-shadow: inset 0 0 0 2px var(--blue); }
+  .dialog .err-text { margin-top: 10px; font-size: 16px; color: var(--red); min-height: 22px; }
+  .dialog-btns { display: flex; gap: 8px; margin-top: 20px; }
+  .dialog-btns .btn { flex: 1; }
+  .btn-red { background: var(--red); color: var(--white); }
+  .btn-red:active { background: var(--red-press); }
+  .dim.top { z-index: 50; }
 </style>
 </head>
 <body>
@@ -173,7 +199,7 @@
   <button class="nav-back" id="navBack" type="button" aria-label="녹음 화면으로 돌아가기" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   </button>
-  <div class="nav-title" id="navTitle">내 이야기</div>
+  <div class="nav-title" id="navTitle"></div>
   <button class="nav-menu" id="menuBtn" type="button" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     메뉴
@@ -269,6 +295,24 @@
     <div class="list" id="searchItems"></div>
   </div>
 </main>
+
+<footer class="dev-foot">
+  <div class="dev-badge" id="devBadge" hidden>개발자 모드를 켰어요</div><br>
+  <button id="devToggle" type="button">개발자 모드 켜기</button>
+</footer>
+
+<!-- 확인 창 -->
+<div class="dim top" id="dlgDim" hidden></div>
+<div class="dialog" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle" hidden>
+  <h3 id="dlgTitle"></h3>
+  <p id="dlgDesc"></p>
+  <input id="dlgInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8" hidden>
+  <div class="err-text" id="dlgErr" hidden></div>
+  <div class="dialog-btns">
+    <button class="btn btn-grey" id="dlgClose" type="button">닫기</button>
+    <button class="btn btn-blue" id="dlgOk" type="button"></button>
+  </div>
+</div>
 
 <!-- 메뉴 바텀시트 -->
 <div class="dim" id="dim" hidden></div>
@@ -575,7 +619,16 @@ function whenText(it) {
 }
 
 function makeCard(it) {
-  const card = el('article', 'card');
+  const card = el('article', 'card' + (devMode ? ' has-del' : ''));
+  if (devMode) {
+    const del = el('button', 'card-del');
+    del.type = 'button';
+    del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+    del.appendChild(document.createTextNode('삭제'));
+    del.setAttribute('aria-label', (it.title || '이 녹음') + ' 삭제');
+    del.addEventListener('click', () => confirmDelete(it));
+    card.appendChild(del);
+  }
   const d = durText(it.durationSec);
   card.appendChild(el('div', 'card-meta', dateText(it.date) + ' 녹음' + (d ? ' · ' + d : '')));
   const failed = String(it.status).indexOf('오류') === 0;
@@ -800,6 +853,89 @@ async function runSearch(q) {
   }
 }
 
+/* ===== 개발자 모드 (녹음 삭제) ===== */
+const DEV_PIN = '0934';
+let devMode = false, devPin = '';
+
+function dialog({ title, desc = '', okText, okStyle = 'blue', input = false, onOk }) {
+  $('dlgTitle').textContent = title;
+  $('dlgDesc').textContent = desc;
+  $('dlgDesc').hidden = !desc;
+  $('dlgInput').hidden = !input;
+  $('dlgInput').value = '';
+  $('dlgErr').hidden = true;
+  $('dlgOk').textContent = okText;
+  $('dlgOk').className = 'btn ' + (okStyle === 'red' ? 'btn-red' : 'btn-blue');
+  $('dlgOk').disabled = false;
+  $('dlgDim').hidden = false;
+  $('dlg').hidden = false;
+  if (input) setTimeout(() => $('dlgInput').focus(), 50);
+  $('dlgOk').onclick = async () => {
+    $('dlgOk').disabled = true;
+    const keep = await onOk($('dlgInput').value);
+    if (keep) { $('dlgOk').disabled = false; return; }
+    closeDialog();
+  };
+}
+function closeDialog() { $('dlgDim').hidden = true; $('dlg').hidden = true; }
+function dialogError(text) { $('dlgErr').textContent = text; $('dlgErr').hidden = false; }
+
+function setDevMode(on) {
+  devMode = on;
+  $('devToggle').textContent = on ? '개발자 모드 끄기' : '개발자 모드 켜기';
+  $('devBadge').hidden = !on;
+  rerender();
+}
+
+function askDevPin() {
+  dialog({
+    title: '개발자 비밀번호를 입력해 주세요',
+    desc: '개발자 모드를 켜면 저장된 녹음을 삭제할 수 있어요.',
+    okText: '확인',
+    input: true,
+    onOk: (v) => {
+      if (v !== DEV_PIN) { dialogError('비밀번호를 다시 확인해 주세요'); $('dlgInput').value = ''; $('dlgInput').focus(); return true; }
+      devPin = v;
+      setDevMode(true);
+      return false;
+    }
+  });
+}
+
+function confirmDelete(it) {
+  dialog({
+    title: '이 녹음을 삭제할까요?',
+    desc: '"' + (it.title || dateText(it.date) + ' 녹음') + '"\n목소리 파일과 정리한 내용을 함께 지워요.\n드라이브 휴지통에서 30일 동안 되살릴 수 있어요.',
+    okText: '삭제하기',
+    okStyle: 'red',
+    onOk: async () => {
+      $('dlgOk').textContent = '삭제하고 있어요';
+      try {
+        await call({ action: 'delete', id: it.id, pin: devPin });
+        allItems = allItems.filter((x) => x.id !== it.id);
+        rerender();
+        return false;
+      } catch (e) {
+        $('dlgOk').textContent = '다시 삭제하기';
+        dialogError('삭제하지 못했어요. 잠시 뒤에 다시 해 주세요');
+        return true;
+      }
+    }
+  });
+}
+
+function rerender() {
+  if (current === 'list') renderList();
+  if (current === 'time') { loadedAt = Date.now(); openTimeline(); }
+  if (current === 'topic') { loadedAt = Date.now(); openTopics(); }
+  if (current === 'search' && $('q').value.trim()) runSearch($('q').value);
+}
+
+$('devToggle').addEventListener('click', () => { if (devMode) setDevMode(false); else askDevPin(); });
+$('dlgClose').addEventListener('click', closeDialog);
+$('dlgDim').addEventListener('click', closeDialog);
+$('dlgInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('dlgOk').click(); });
+
 /* ===== 화면 이동 ===== */
 const SCREENS = { rec: '내 이야기', list: '저장된 녹음', time: '시기별로 보기', topic: '주제별로 보기', ideas: '이야기할 주제', search: '이야기 찾기' };
 let current = 'rec';
@@ -808,7 +944,7 @@ function show(name, push) {
   for (const k of Object.keys(SCREENS)) $('s-' + k).classList.toggle('on', k === name);
   const sub = name !== 'rec';
   $('navBack').hidden = !sub;
-  $('navTitle').textContent = sub ? '' : SCREENS.rec;
+  $('navTitle').textContent = ''; // 화면 제목과 겹치지 않게 비워 둠
   $('nav').classList.toggle('on-grey', sub);
   document.body.style.background = sub ? 'var(--g100)' : 'var(--white)';
   window.scrollTo(0, 0);
