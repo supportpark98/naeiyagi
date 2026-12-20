@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 이야기</title>
+<style>
+  :root { --bg:#fbf7f0; --ink:#2b2118; --sub:#6b5d50; --red:#d64541; --red-d:#a8322f; --green:#2e7d4f; --card:#fff; --line:#e6dccd; --chip:#f1e7d8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans KR", "Malgun Gothic", -apple-system, sans-serif; }
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  button { font-family: inherit; color: inherit; cursor: pointer; }
+  .view { flex: 1; display: none; flex-direction: column; align-items: center; padding: 24px 20px 28px; }
+  .view.on { display: flex; }
+  h1 { font-size: 32px; margin: 8px 0 4px; }
+  .hint { font-size: 24px; color: var(--sub); text-align: center; line-height: 1.5; white-space: pre-line; min-height: 72px; margin: 8px 0 28px; }
+  #rec { width: 250px; height: 250px; border-radius: 50%; border: none; background: var(--red); color: #fff;
+    font-size: 36px; font-weight: 700; box-shadow: 0 8px 24px rgba(214,69,65,.35); touch-action: manipulation; }
+  #rec.recording { background: var(--red-d); animation: pulse 1.4s infinite; }
+  #rec:disabled { opacity: .5; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(214,69,65,.5); } 70% { box-shadow: 0 0 0 32px rgba(214,69,65,0); } 100% { box-shadow: 0 0 0 0 rgba(214,69,65,0); } }
+  #timer { font-size: 46px; font-variant-numeric: tabular-nums; margin: 24px 0 8px; min-height: 58px; }
+  #status { font-size: 27px; font-weight: 700; min-height: 42px; text-align: center; white-space: pre-line; line-height: 1.4; }
+  .ok { color: var(--green); } .err { color: var(--red); }
+  #pending { font-size: 20px; color: var(--sub); margin-top: 12px; min-height: 28px; text-align: center; }
+  .big-link { margin-top: auto; width: 100%; max-width: 420px; font-size: 25px; padding: 20px; border-radius: 16px;
+    border: 2px solid var(--line); background: var(--card); }
+  .list-head { width: 100%; max-width: 560px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .back { font-size: 22px; padding: 12px 18px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); }
+  #items { width: 100%; max-width: 560px; margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .card .date { font-size: 18px; color: var(--sub); }
+  .card .title { font-size: 25px; font-weight: 700; margin: 6px 0; }
+  .card .title.wait { color: var(--sub); font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .chip { font-size: 18px; background: var(--chip); border-radius: 999px; padding: 4px 12px; }
+  .card .sum { font-size: 21px; line-height: 1.5; }
+  .card a { display: inline-block; margin-top: 10px; font-size: 19px; color: #1a5fb4; }
+  .empty { font-size: 22px; color: var(--sub); text-align: center; margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<section id="v-rec" class="view on">
+  <h1>내 이야기</h1>
+  <p class="hint" id="hint"></p>
+  <button id="rec" type="button">녹음 시작</button>
+  <div id="timer"></div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="pending"></div>
+  <button class="big-link" id="toList" type="button">지난 이야기 보기</button>
+</section>
+
+<section id="v-list" class="view">
+  <div class="list-head">
+    <h1>지난 이야기</h1>
+    <button class="back" id="toRec" type="button">← 돌아가기</button>
+  </div>
+  <div id="items"></div>
+</section>
+
+<script>
+/* ===== 설정 ===== */
+const CONFIG = {
+  ACCESS_KEY: '',          // 공개 저장소라 비워둠. 링크 끝 #k=... 로 받아서 폰에 기억
+  API_URL: '',             // 공개 저장소라 비워둠. 링크 끝 #a=웹앱ID 로 받아서 폰에 기억
+  MAX_MINUTES: 40,         // 이 시간이 지나면 자동 저장
+  BITRATE: 32000           // 음성용 압축 (1분에 약 0.25MB)
+};
+
+/* 링크 끝의 #k=키&a=웹앱ID 를 읽어 폰에도 기억 (홈 화면 아이콘에도 함께 저장되도록 주소는 그대로 둠) */
+(function loadLinkSettings() {
+  const get = (name) => { const m = location.hash.match(new RegExp('[#&]' + name + '=([^&]+)')); return m ? decodeURIComponent(m[1]) : ''; };
+  const k = get('k'), a = get('a');
+  try {
+    if (k) localStorage.setItem('naeiyagi_key', k);
+    if (a) localStorage.setItem('naeiyagi_app', a);
+    CONFIG.ACCESS_KEY = k || localStorage.getItem('naeiyagi_key') || '';
+    const app = a || localStorage.getItem('naeiyagi_app') || '';
+    if (/^[A-Za-z0-9_-]+$/.test(app)) CONFIG.API_URL = 'https://script.google.com/macros/s/' + app + '/exec';
+  } catch (e) {
+    CONFIG.ACCESS_KEY = k;
+    if (/^[A-Za-z0-9_-]+$/.test(a)) CONFIG.API_URL = 'https://script.google.com/macros/s/' + a + '/exec';
+  }
+})();
+
+const HINT_IDLE = '빨간 버튼을 누르고\n편하게 말씀하세요';
+const HINT_REC = '말씀이 끝나면\n버튼을 한 번 더 누르세요';
+
+const $ = (id) => document.getElementById(id);
+const inAppsScript = typeof google !== 'undefined' && google.script && google.script.run;
+
+/* ===== 서버 호출 ===== */
+function call(body) {
+  body.key = CONFIG.ACCESS_KEY;
+  let p;
+  if (inAppsScript) {
+    p = new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(body));
+  } else if (CONFIG.API_URL) {
+    p = fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify(body) }).then((r) => r.json());
+  } else {
+    return Promise.reject(new Error('API_URL 미설정'));
+  }
+  return p.then((r) => {
+    if (!r || !r.ok) throw new Error((r && r.error) || 'failed');
+    return r;
+  });
+}
+
+/* ===== 폰 임시 보관함 (인터넷이 끊겨도 녹음을 잃지 않도록) ===== */
+const DB_NAME = 'naeiyagi', STORE = 'queue';
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'clientId' });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function tx(mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const t = db.transaction(STORE, mode);
+    const req = fn(t.objectStore(STORE));
+    t.oncomplete = () => res(req && req.result);
+    t.onerror = () => rej(t.error);
+  });
+}
+const queuePut = (item) => tx('readwrite', (s) => s.put(item)).catch(() => {});
+const queueDelete = (id) => tx('readwrite', (s) => s.delete(id)).catch(() => {});
+const queueAll = () => tx('readonly', (s) => s.getAll()).catch(() => []);
+
+/* ===== 녹음 ===== */
+let rec = null, stream = null, chunks = [], startedAt = 0, tick = null, stopTimer = null, wakeLock = null, autoStopped = false;
+
+function pickMime() {
+  if (!window.MediaRecorder) return '';
+  const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  return c.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+}
+
+function setStatus(text, cls) {
+  const el = $('status');
+  el.textContent = text || '';
+  el.className = cls || '';
+}
+
+function fmt(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+function setIdle() {
+  const b = $('rec');
+  b.disabled = false;
+  b.classList.remove('recording');
+  b.textContent = '녹음 시작';
+  $('hint').textContent = HINT_IDLE;
+  $('timer').textContent = '';
+}
+
+async function start() {
+  setStatus('');
+  if (!window.MediaRecorder || !navigator.mediaDevices) {
+    setStatus('이 폰에서는 녹음이 안 돼요.\n가족에게 알려주세요', 'err');
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    setStatus('마이크를 쓸 수 없어요.\n가족에게 알려주세요', 'err');
+    return;
+  }
+  const mimeType = pickMime();
+  const opts = { audioBitsPerSecond: CONFIG.BITRATE };
+  if (mimeType) opts.mimeType = mimeType;
+  rec = new MediaRecorder(stream, opts);
+  chunks = [];
+  autoStopped = false;
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = onStopped;
+  rec.start(1000);
+  startedAt = Date.now();
+
+  const b = $('rec');
+  b.classList.add('recording');
+  b.textContent = '녹음 끝내기';
+  $('hint').textContent = HINT_REC;
+  $('timer').textContent = '0:00';
+  tick = setInterval(() => { $('timer').textContent = fmt(Math.floor((Date.now() - startedAt) / 1000)); }, 500);
+  stopTimer = setTimeout(() => stop(true), CONFIG.MAX_MINUTES * 60000);
+  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* 화면 켜짐 유지 실패해도 녹음은 계속 */ }
+}
+
+function stop(auto) {
+  if (rec && rec.state !== 'inactive') {
+    autoStopped = !!auto;
+    $('rec').disabled = true;
+    rec.stop();
+  }
+}
+
+async function onStopped() {
+  clearInterval(tick);
+  clearTimeout(stopTimer);
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  try { if (wakeLock) await wakeLock.release(); } catch (e) {}
+  wakeLock = null;
+
+  const durationSec = Math.round((Date.now() - startedAt) / 1000);
+  const blob = new Blob(chunks, { type: (rec && rec.mimeType) || 'audio/webm' });
+  setIdle();
+
+  if (durationSec < 2 || blob.size < 1000) {
+    setStatus('너무 짧아서 저장하지 않았어요');
+    return;
+  }
+
+  const item = {
+    clientId: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)),
+    mimeType: blob.type,
+    durationSec,
+    recordedAt: new Date(startedAt).toISOString(),
+    blob
+  };
+  await queuePut(item); // 보내기 전에 폰에 먼저 보관
+
+  $('rec').disabled = true;
+  setStatus('저장하는 중이에요…');
+  const ok = await upload(item);
+  $('rec').disabled = false;
+
+  if (ok) {
+    setStatus(autoStopped ? '길어서 먼저 저장했어요 ✓\n버튼을 누르면 이어서 녹음돼요' : '저장됐어요 ✓', 'ok');
+  } else {
+    setStatus('인터넷이 안 돼서 폰에 보관했어요.\n연결되면 자동으로 보내요', 'err');
+  }
+  updatePending();
+}
+
+function blobToBase64(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1] || '');
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+async function upload(item) {
+  try {
+    const audio = await blobToBase64(item.blob);
+    await call({
+      action: 'save', audio, mimeType: item.mimeType, durationSec: item.durationSec,
+      recordedAt: item.recordedAt, clientId: item.clientId
+    });
+    await queueDelete(item.clientId);
+    call({ action: 'summarize', id: item.clientId }).catch(() => {}); // 실패해도 10분마다 자동 재시도
+    return true;
+  } catch (e) {
+    console.warn('upload failed', e);
+    return false;
+  }
+}
+
+let flushing = false;
+async function flushQueue() {
+  if (flushing || (rec && rec.state === 'recording')) return;
+  flushing = true;
+  try {
+    const items = await queueAll();
+    for (const it of items) {
+      if (!(await upload(it))) break;
+    }
+  } finally {
+    flushing = false;
+    updatePending();
+  }
+}
+
+async function updatePending() {
+  const n = (await queueAll()).length;
+  $('pending').textContent = n ? '아직 못 보낸 녹음 ' + n + '개 (연결되면 자동 전송)' : '';
+}
+
+/* ===== 지난 이야기 ===== */
+function msg(text) {
+  const p = document.createElement('p');
+  p.className = 'empty';
+  p.textContent = text;
+  return p;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function durText(sec) {
+  if (!sec) return '';
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m ? m + '분' + (s ? ' ' + s + '초' : '') : s + '초';
+}
+
+async function loadList() {
+  const box = $('items');
+  box.replaceChildren(msg('불러오는 중이에요…'));
+  try {
+    const r = await call({ action: 'list' });
+    render(r.items || []);
+  } catch (e) {
+    box.replaceChildren(msg('불러오지 못했어요.\n잠시 후 다시 열어주세요'));
+  }
+}
+
+function render(items) {
+  const box = $('items');
+  if (!items.length) { box.replaceChildren(msg('아직 저장된 이야기가 없어요')); return; }
+  const frag = document.createDocumentFragment();
+  for (const it of items) {
+    const card = el('article', 'card');
+    const d = durText(it.durationSec);
+    card.appendChild(el('div', 'date', it.date + (d ? ' · ' + d : '')));
+
+    const done = it.status === '완료';
+    const titleText = it.title || (done ? '(제목 없음)' : (String(it.status).indexOf('오류') === 0 ? '정리하지 못했어요 (음성은 저장됨)' : '내용을 정리하는 중이에요…'));
+    card.appendChild(el('div', 'title' + (it.title ? '' : ' wait'), titleText));
+
+    if (it.period || it.topic) {
+      const chips = el('div', 'chips');
+      if (it.period) chips.appendChild(el('span', 'chip', it.period));
+      if (it.topic) chips.appendChild(el('span', 'chip', it.topic));
+      card.appendChild(chips);
+    }
+    if (it.summary) card.appendChild(el('div', 'sum', it.summary));
+
+    if (it.url && it.url.indexOf('https://drive.google.com/') === 0) {
+      const a = el('a', '', '▶ 음성 듣기');
+      a.href = it.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      card.appendChild(a);
+    }
+    frag.appendChild(card);
+  }
+  box.replaceChildren(frag);
+}
+
+function show(view) {
+  $('v-rec').classList.toggle('on', view === 'rec');
+  $('v-list').classList.toggle('on', view === 'list');
+  window.scrollTo(0, 0);
+}
+
+/* ===== 시작 ===== */
+$('rec').addEventListener('click', () => {
+  if (rec && rec.state === 'recording') stop(false); else start();
+});
+$('toList').addEventListener('click', () => {
+  if (rec && rec.state === 'recording') return; // 녹음 중에는 이동하지 않음
+  show('list');
+  loadList();
+});
+$('toRec').addEventListener('click', () => show('rec'));
+window.addEventListener('online', flushQueue);
+window.addEventListener('beforeunload', (e) => {
+  if (rec && rec.state === 'recording') { e.preventDefault(); e.returnValue = ''; }
+});
+
+setIdle();
+if (!CONFIG.ACCESS_KEY || !CONFIG.API_URL) {
+  setStatus('링크가 올바르지 않아요.\n가족에게 알려주세요', 'err');
+  $('rec').disabled = true;
+} else {
+  flushQueue();
+}
+</script>
+</body>
+</html>
