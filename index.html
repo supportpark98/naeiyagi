@@ -25,7 +25,8 @@
   [hidden] { display: none !important; }
 
   /* ---------- 내비게이션 바 (상단 고정) ---------- */
-  .nav { position: sticky; top: 0; z-index: 30; height: 60px; padding: 0 8px 0 4px;
+  .nav { position: sticky; top: 0; z-index: 30; height: 60px;
+    padding: 0 max(8px, calc(50% - 218px)) 0 max(4px, calc(50% - 222px)); /* 넓은 화면에서도 내용 폭(420px)에 맞춰 모음 */
     display: flex; align-items: center; background: var(--white); }
   .nav.on-grey { background: var(--g100); }
   .nav-back { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 14px; }
@@ -287,11 +288,6 @@
   <button class="menu-row" type="button" data-go="topic">
     <span class="menu-icon" aria-hidden="true">🏷️</span>
     <span class="row-text"><span class="row-title" style="display:block">주제별로 보기</span><span class="row-sub" style="display:block">같은 주제 이야기를 모아서 볼 수 있어요</span></span>
-    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
-  </button>
-  <button class="menu-row" type="button" data-go="ideas">
-    <span class="menu-icon" aria-hidden="true">💡</span>
-    <span class="row-text"><span class="row-title" style="display:block">이야기할 주제</span><span class="row-sub" style="display:block">아직 하지 않은 이야기를 골라 줘요</span></span>
     <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
   </button>
   <button class="menu-row" type="button" data-go="search">
