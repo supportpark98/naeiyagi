@@ -139,6 +139,22 @@
   .tl-num { font-size: 17px; color: var(--g600); min-width: 40px; text-align: right; }
   .tl-row.zero .tl-label, .tl-row.zero .tl-num { color: var(--g400); }
   .tl-items { display: flex; flex-direction: column; gap: 10px; margin: 2px 0 6px; }
+  .tl-items[hidden], .tl-sub[hidden] { display: none; }
+  .tl-sub { display: flex; flex-direction: column; gap: 8px; padding-left: 14px; border-left: 3px solid var(--g200); margin: 2px 0 6px 10px; }
+  .tl-year { width: 100%; background: var(--white); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 10px; text-align: left; }
+  .tl-year:active { background: var(--g50); }
+  .tl-year .y { flex: 1; font-size: 18px; font-weight: 700; }
+  .tl-year .y small { font-size: 15px; color: var(--g500); font-weight: 500; margin-left: 6px; }
+  .tl-year .n { font-size: 16px; color: var(--g600); }
+  .tl-year svg, .tl-top svg { width: 20px; height: 20px; color: var(--g400); transition: transform .15s; flex: none; }
+  [aria-expanded="true"] > svg, [aria-expanded="true"] .tl-top > svg { transform: rotate(180deg); }
+  .tl-year.rough .y { color: var(--g700); font-weight: 600; }
+  .chart-card { background: var(--white); border-radius: 20px; padding: 16px 12px 12px; margin-top: 18px; }
+  .chart-title { font-size: 17px; font-weight: 700; margin: 0 6px 8px; }
+  .chart-card svg { display: block; width: 100%; height: auto; }
+  .chart-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--g600); margin: 8px 6px 0; }
+  .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); margin-right: 5px; vertical-align: 0; }
+  .chart-legend i.rough { border-radius: 3px; width: 8px; height: 14px; background: #a5c8fb; vertical-align: -2px; }
 
   /* ---------- 이야기할 주제 목록 ---------- */
   .idea-row { background: var(--white); border-radius: 18px; padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start; }
@@ -261,8 +277,9 @@
 <main class="screen grey" id="s-time">
   <div class="page">
     <h1>시기별로 보기</h1>
-    <p class="desc">막대를 누르면 그 시기 이야기를 볼 수 있어요. 빈 막대는 아직 들려주지 않은 시기예요.</p>
-    <div class="list" id="timeline" style="margin-top:20px"></div>
+    <div class="chart-card" id="lifeChart" hidden></div>
+    <p class="desc" style="font-size:18px">시대를 누르면 해마다 나눠서 볼 수 있어요. 빈 시대는 아직 들려주지 않은 때예요.</p>
+    <div class="list" id="timeline" style="margin-top:16px"></div>
   </div>
 </main>
 
@@ -609,9 +626,16 @@ function dateText(d) {
 const isDone = (it) => it.status === '완료';
 const isUnknown = (it) => isDone(it) && !it.year && (!it.period || it.period.indexOf('미상') >= 0);
 
+const BIRTH_YEAR = 1938;
+function precisionOf(it) {
+  if (!it.year) return 'unknown';
+  if (it.precision === 'year' || it.precision === 'decade') return it.precision;
+  return /(정도|쯤|무렵|초반|중반|후반|년대|초|말)/.test(it.period || '') ? 'decade' : 'year'; // 예전 녹음은 글자로 짐작
+}
 function whenText(it) {
   const parts = [];
-  if (it.year && (!it.period || it.period.indexOf(String(it.year)) < 0)) parts.push(it.year + '년쯤');
+  if (it.year && it.endYear > it.year) parts.push(it.year + '~' + it.endYear + '년');
+  else if (it.year && (!it.period || it.period.indexOf(String(it.year)) < 0)) parts.push(precisionOf(it) === 'decade' ? Math.floor(it.year / 10) * 10 + '년대' : it.year + '년쯤');
   if (it.period && it.period.indexOf('미상') < 0) parts.push(it.period);
   if (!parts.length && isDone(it)) parts.push('시기 모름');
   if (it.topic) parts.push(it.topic);
@@ -719,11 +743,157 @@ async function openList() {
 }
 
 /* ===== 시기별로 보기 ===== */
+const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const ageOf = (y) => y - BIRTH_YEAR + 1; // 한국식 나이
+
+/* 접었다 펴는 줄 하나: 누르면 아래 내용을 처음 한 번만 만들어 보여줌 */
+function foldRow(btn, build) {
+  const box = el('div');
+  box.hidden = true;
+  btn.setAttribute('aria-expanded', 'false');
+  btn.addEventListener('click', () => {
+    const open = box.hidden;
+    box.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open && !box.childElementCount) build(box);
+  });
+  return box;
+}
+
+function yearRow(label, sub, items, rough) {
+  const btn = el('button', 'tl-year' + (rough ? ' rough' : ''));
+  btn.type = 'button';
+  const y = el('span', 'y', label);
+  if (sub) y.appendChild(el('small', '', sub));
+  btn.appendChild(y);
+  btn.appendChild(el('span', 'n', items.length + '개'));
+  btn.insertAdjacentHTML('beforeend', CHEV);
+  const box = foldRow(btn, (b) => { b.className = 'tl-items'; b.appendChild(cardsFragment(items)); });
+  return [btn, box];
+}
+
+function decadeRow(d, items, max) {
+  const btn = el('button', 'tl-row' + (items.length ? '' : ' zero'));
+  btn.type = 'button';
+  btn.dataset.decade = d;
+  const top = el('div', 'tl-top');
+  top.appendChild(el('span', 'tl-label', d === 'unknown' ? '시기 모름' : d + '년대'));
+  const bar = el('span', 'tl-bar');
+  const fill = el('i');
+  fill.style.width = (items.length ? Math.max(6, Math.round((items.length / max) * 100)) : 0) + '%';
+  bar.appendChild(fill);
+  top.appendChild(bar);
+  top.appendChild(el('span', 'tl-num', items.length + '개'));
+  if (items.length) top.insertAdjacentHTML('beforeend', CHEV);
+  btn.appendChild(top);
+  if (!items.length) return [btn, el('div')];
+  const box = foldRow(btn, (b) => {
+    if (d === 'unknown') { b.className = 'tl-items'; b.appendChild(cardsFragment(items)); return; }
+    b.className = 'tl-sub';
+    const rough = items.filter((it) => precisionOf(it) === 'decade');
+    const exact = items.filter((it) => precisionOf(it) === 'year');
+    if (rough.length) b.append(...yearRow(d + '년대 어느 해', '정확한 해를 모르는 이야기', rough, true));
+    const years = [...new Set(exact.map((it) => it.year))].sort((x, y) => x - y);
+    for (const yv of years) {
+      const ys = exact.filter((it) => it.year === yv);
+      const age = ageOf(yv);
+      const row = yearRow(yv + '년', age > 0 ? age + '살 무렵' : '', ys, false);
+      row[0].dataset.year = yv;
+      b.append(...row);
+    }
+  });
+  return [btn, box];
+}
+
+/* 위쪽 그래프: 세로축이 연도, 점 하나가 이야기 하나 */
+function drawChart(done) {
+  const box = $('lifeChart');
+  const dated = done.filter((it) => it.year);
+  if (!dated.length) { box.hidden = true; return; }
+  box.hidden = false;
+  const now = new Date().getFullYear();
+  const y0 = Math.floor(Math.min(BIRTH_YEAR, ...dated.map((it) => it.year)) / 10) * 10;
+  const y1 = Math.ceil((now + 1) / 10) * 10;
+  const W = 340, top = 14, perYear = 4.2, H = top * 2 + (y1 - y0) * perYear;
+  const left = 96, right = W - 12;
+  const yPos = (y) => top + (y - y0) * perYear;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', '연도별 이야기 그래프');
+  const add = (tag, attrs, text) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    svg.appendChild(e);
+    return e;
+  };
+  // 눈금: 10년마다 연도와 나이
+  for (let y = y0; y <= y1; y += 10) {
+    const py = yPos(y);
+    add('line', { x1: left, x2: right, y1: py, y2: py, stroke: '#e5e8eb', 'stroke-width': 1 });
+    add('text', { x: 6, y: py + 5, 'font-size': 14, 'font-weight': 700, fill: '#4e5968' }, y + '');
+    const age = ageOf(y);
+    if (age > 0 && y <= now) add('text', { x: 48, y: py + 5, 'font-size': 12, fill: '#8b95a1' }, age + '살');
+  }
+  add('line', { x1: left, x2: left, y1: top, y2: H - top, stroke: '#d1d6db', 'stroke-width': 1.5 });
+  // 태어난 해와 올해 표시
+  add('circle', { cx: left, cy: yPos(BIRTH_YEAR), r: 4, fill: '#191f28' });
+  add('text', { x: left + 8, y: yPos(BIRTH_YEAR) + 4, 'font-size': 12, fill: '#191f28' }, '태어난 해');
+  // 이야기 점 (같은 해는 옆으로 나란히)
+  const slot = new Map();
+  const place = (key) => { const n = slot.get(key) || 0; slot.set(key, n + 1); return n; };
+  const sorted = dated.slice().sort((a, b) => a.year - b.year);
+  for (const it of sorted) {
+    const rough = precisionOf(it) === 'decade';
+    const key = rough ? 'd' + Math.floor(it.year / 10) : 'y' + it.year;
+    const x = left + 18 + place(key) * 16;
+    if (x > right) continue;
+    let mark;
+    if (rough) {
+      const d = Math.floor(it.year / 10) * 10;
+      mark = add('rect', { x: x - 4, y: yPos(d) + 2, width: 8, height: 10 * perYear - 4, rx: 4, fill: '#a5c8fb' });
+    } else if (it.endYear > it.year) {
+      mark = add('rect', { x: x - 5, y: yPos(it.year) - 5, width: 10, height: (it.endYear - it.year) * perYear + 10, rx: 5, fill: '#3182f6' });
+    } else {
+      mark = add('circle', { cx: x, cy: yPos(it.year), r: 6, fill: '#3182f6' });
+    }
+    const t = document.createElementNS(NS, 'title');
+    t.textContent = (it.title || '') + ' (' + whenText(it) + ')';
+    mark.appendChild(t);
+    mark.style.cursor = 'pointer';
+    mark.addEventListener('click', () => jumpTo(it));
+  }
+  box.replaceChildren(el('div', 'chart-title', '할아버지 인생 그래프'), svg);
+  const lg = el('div', 'chart-legend');
+  lg.innerHTML = '<span><i></i>해를 아는 이야기</span><span><i class="rough"></i>시대만 아는 이야기</span>';
+  box.appendChild(lg);
+}
+
+/* 그래프의 점을 누르면 그 시대와 해를 펼쳐 줌 */
+function jumpTo(it) {
+  const d = Math.floor(it.year / 10) * 10;
+  const dec = document.querySelector('.tl-row[data-decade="' + d + '"]');
+  if (!dec) return;
+  if (dec.getAttribute('aria-expanded') !== 'true') dec.click();
+  let target = dec;
+  if (precisionOf(it) === 'year') {
+    const yr = document.querySelector('.tl-year[data-year="' + it.year + '"]');
+    if (yr) { if (yr.getAttribute('aria-expanded') !== 'true') yr.click(); target = yr; }
+  } else {
+    const rough = dec.nextElementSibling && dec.nextElementSibling.querySelector('.tl-year.rough');
+    if (rough) { if (rough.getAttribute('aria-expanded') !== 'true') rough.click(); target = rough; }
+  }
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function openTimeline() {
   const box = $('timeline');
   if (!(await ensureItems(box))) return;
   const done = allItems.filter(isDone);
-  if (!done.length) { box.replaceChildren(msg('이야기를 녹음하면\n여기에 시기별로 모여요')); return; }
+  if (!done.length) { $('lifeChart').hidden = true; box.replaceChildren(msg('이야기를 녹음하면\n여기에 시기별로 모여요')); return; }
+  drawChart(done);
   const groups = new Map();
   for (const it of done.filter((x) => x.year)) {
     const d = Math.floor(it.year / 10) * 10;
@@ -733,38 +903,13 @@ async function openTimeline() {
   const decades = [];
   if (groups.size) {
     const ys = [...groups.keys()];
-    for (let d = Math.min(...ys); d <= Math.max(...ys); d += 10) decades.push(d); // 빈 시기도 보이게
+    for (let d = Math.min(...ys); d <= Math.max(...ys); d += 10) decades.push(d); // 빈 시대도 보이게
   }
   const unknown = done.filter((x) => !x.year);
   const max = Math.max(1, ...[...groups.values()].map((g) => g.length), unknown.length);
   const frag = document.createDocumentFragment();
-  const addRow = (label, items) => {
-    const row = el('button', 'tl-row' + (items.length ? '' : ' zero'));
-    row.type = 'button';
-    row.setAttribute('aria-expanded', 'false');
-    const top = el('div', 'tl-top');
-    top.appendChild(el('span', 'tl-label', label));
-    const bar = el('span', 'tl-bar');
-    const fill = el('i');
-    fill.style.width = (items.length ? Math.max(6, Math.round((items.length / max) * 100)) : 0) + '%';
-    bar.appendChild(fill);
-    top.appendChild(bar);
-    top.appendChild(el('span', 'tl-num', items.length + '개'));
-    row.appendChild(top);
-    const list = el('div', 'tl-items');
-    list.hidden = true;
-    row.addEventListener('click', () => {
-      if (!items.length) return;
-      const open = list.hidden;
-      list.hidden = !open;
-      row.setAttribute('aria-expanded', String(open));
-      if (open && !list.childElementCount) list.appendChild(cardsFragment(items.slice().sort((a, b) => a.year - b.year)));
-    });
-    frag.appendChild(row);
-    frag.appendChild(list);
-  };
-  for (const d of decades) addRow(d + '년대', groups.get(d) || []);
-  if (unknown.length) addRow('시기 모름', unknown);
+  for (const d of decades) frag.append(...decadeRow(d, groups.get(d) || [], max));
+  if (unknown.length) frag.append(...decadeRow('unknown', unknown, max));
   box.replaceChildren(frag);
 }
 
