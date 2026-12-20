@@ -143,7 +143,7 @@
   .tl-sub { display: flex; flex-direction: column; gap: 8px; padding-left: 14px; border-left: 3px solid var(--g200); margin: 2px 0 6px 10px; }
   .tl-year { width: 100%; background: var(--white); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 10px; text-align: left; }
   .tl-year:active { background: var(--g50); }
-  .tl-year .y { flex: 1; font-size: 18px; font-weight: 700; }
+  .tl-year .y { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; }
   .tl-year .y small { font-size: 15px; color: var(--g500); font-weight: 500; margin-left: 6px; }
   .tl-year .n { font-size: 16px; color: var(--g600); }
   .tl-year svg, .tl-top svg { width: 20px; height: 20px; color: var(--g400); transition: transform .15s; flex: none; }
@@ -792,7 +792,7 @@ function decadeRow(d, items, max) {
     b.className = 'tl-sub';
     const rough = items.filter((it) => precisionOf(it) === 'decade');
     const exact = items.filter((it) => precisionOf(it) === 'year');
-    if (rough.length) b.append(...yearRow(d + '년대 어느 해', '정확한 해를 모르는 이야기', rough, true));
+    if (rough.length) b.append(...yearRow(d + '년대 어느 해', '', rough, true));
     const years = [...new Set(exact.map((it) => it.year))].sort((x, y) => x - y);
     for (const yv of years) {
       const ys = exact.filter((it) => it.year === yv);
