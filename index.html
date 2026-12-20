@@ -31,7 +31,8 @@
   .nav-back { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 14px; }
   .nav-back svg { width: 28px; height: 28px; }
   .nav-title { flex: 1; font-size: 20px; font-weight: 700; padding-left: 12px; }
-  .nav-back + .nav-title { padding-left: 0; }
+  .nav-back:not([hidden]) + .nav-title { padding-left: 0; }
+  .nav-back[hidden] + .nav-title { padding-left: 16px; }
   .nav-menu { height: 48px; padding: 0 14px; border-radius: 14px; display: flex; align-items: center; gap: 6px;
     font-size: 18px; font-weight: 600; color: var(--g700); }
   .nav-menu svg { width: 26px; height: 26px; }
@@ -75,11 +76,16 @@
   .row-title { font-size: 20px; font-weight: 700; color: var(--g900); }
   .row-sub { font-size: 16px; color: var(--g600); margin-top: 3px; line-height: 1.4; }
   .chev { width: 22px; height: 22px; color: var(--g400); flex: none; }
-  #ideaBox { margin-top: 12px; background: var(--blue-bg); border-radius: 20px; padding: 20px; }
-  #ideaText { font-size: 22px; line-height: 1.5; font-weight: 700; color: var(--g900); }
-  #ideaNext { margin-top: 14px; width: 100%; height: 52px; border-radius: 14px; background: var(--white);
-    font-size: 18px; font-weight: 600; color: var(--blue); }
-  #ideaNext:active { background: var(--g50); }
+  #ideaBox { margin-top: 20px; background: var(--blue-bg); border-radius: 20px; padding: 18px 20px 20px; }
+  .idea-label { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; color: var(--blue); }
+  .idea-label span { font-size: 24px; }
+  #ideaText { margin-top: 10px; font-size: 22px; line-height: 1.5; font-weight: 700; color: var(--g900); }
+  .idea-btns { display: flex; gap: 8px; margin-top: 16px; }
+  .idea-btns button { height: 52px; border-radius: 14px; font-size: 18px; font-weight: 600; }
+  #ideaClose { flex: 1; background: var(--white); color: var(--g700); }
+  #ideaNext { flex: 2; background: var(--blue); color: var(--white); }
+  #ideaClose:active { background: var(--g50); }
+  #ideaNext:active { background: var(--blue-press); }
 
   /* ---------- 버튼 ---------- */
   .btn { height: 56px; padding: 0 20px; border-radius: 16px; font-size: 19px; font-weight: 600; }
@@ -188,8 +194,12 @@
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
     </button>
     <div id="ideaBox" hidden>
-      <div id="ideaText"></div>
-      <button id="ideaNext" type="button">다른 주제 보기</button>
+      <div class="idea-label"><span aria-hidden="true">💡</span>이런 이야기는 어때요?</div>
+      <div id="ideaText" aria-live="polite"></div>
+      <div class="idea-btns">
+        <button id="ideaClose" type="button">닫기</button>
+        <button id="ideaNext" type="button">다른 주제 보기</button>
+      </div>
     </div>
   </div>
 </main>
@@ -388,7 +398,7 @@ function setIdle() {
   $('hint').textContent = HINT_IDLE;
   $('timer').textContent = '';
   $('recState').hidden = true;
-  $('ideaBtn').hidden = false;
+  if ($('ideaBox').hidden) $('ideaBtn').hidden = false;
 }
 
 async function start() {
@@ -422,6 +432,7 @@ async function start() {
   $('timer').textContent = '0:00';
   $('recState').hidden = false;
   $('ideaBtn').hidden = true;
+  $('ideaBox').hidden = true;
   tick = setInterval(() => { $('timer').textContent = fmt(Math.floor((Date.now() - startedAt) / 1000)); }, 500);
   stopTimer = setTimeout(() => stop(true), CONFIG.MAX_MINUTES * 60000);
   try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* 화면 켜짐 유지 실패해도 녹음은 계속 */ }
@@ -714,7 +725,12 @@ async function loadIdeas() {
   ideaIdx = -1;
   return ideas;
 }
+function closeIdea() {
+  $('ideaBox').hidden = true;
+  $('ideaBtn').hidden = false;
+}
 async function nextIdea() {
+  $('ideaBtn').hidden = true; // 추천 버튼 자리에 질문 카드가 대신 나타나요
   $('ideaBox').hidden = false;
   $('ideaText').textContent = '주제를 고르고 있어요';
   try {
@@ -808,6 +824,7 @@ $('onlyUnknown').addEventListener('click', () => {
 });
 $('ideaBtn').addEventListener('click', nextIdea);
 $('ideaNext').addEventListener('click', nextIdea);
+$('ideaClose').addEventListener('click', closeIdea);
 $('searchForm').addEventListener('submit', (e) => { e.preventDefault(); $('q').blur(); runSearch($('q').value); });
 window.addEventListener('online', flushQueue);
 window.addEventListener('beforeunload', (e) => { if (isRecording()) { e.preventDefault(); e.returnValue = ''; } });
