@@ -102,7 +102,18 @@
   .chip[aria-pressed="true"] { background: var(--g900); color: var(--white); }
   .screen:not(.grey) .chip { background: var(--g100); }
   .screen:not(.grey) .chip[aria-pressed="true"] { background: var(--g900); }
-  .count { font-size: 17px; color: var(--g600); margin: 14px 4px 0; }
+  .list-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+  .count { font-size: 17px; color: var(--g600); margin-left: 4px; }
+  .filter-btn { flex: none; height: 44px; padding: 0 12px 0 16px; border-radius: 999px; background: var(--white);
+    display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 600; color: var(--g800); }
+  .filter-btn svg { width: 20px; height: 20px; color: var(--g500); }
+  .filter-btn:active { background: var(--g200); }
+  .opt-row { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 16px 12px;
+    border-radius: 16px; font-size: 20px; font-weight: 600; text-align: left; color: var(--g800); }
+  .opt-row:active { background: var(--g100); }
+  .opt-row svg { width: 26px; height: 26px; color: var(--blue); visibility: hidden; }
+  .opt-row[aria-checked="true"] { color: var(--blue); }
+  .opt-row[aria-checked="true"] svg { visibility: visible; }
 
   /* ---------- 녹음 카드 ---------- */
   .list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
@@ -208,16 +219,13 @@
 <main class="screen grey" id="s-list">
   <div class="page">
     <h1>저장된 녹음</h1>
-    <div class="chips" role="group" aria-label="정렬">
-      <button class="chip" type="button" data-sort="rec-desc" aria-pressed="true">최근 녹음부터</button>
-      <button class="chip" type="button" data-sort="rec-asc" aria-pressed="false">처음 녹음부터</button>
-      <button class="chip" type="button" data-sort="story-asc" aria-pressed="false">옛날 이야기부터</button>
-      <button class="chip" type="button" data-sort="story-desc" aria-pressed="false">최근 이야기부터</button>
+    <div class="list-bar">
+      <div class="count" id="count"></div>
+      <button class="filter-btn" id="filterBtn" type="button" aria-haspopup="dialog">
+        <span id="filterLabel">최근 녹음부터</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
     </div>
-    <div class="chips" style="margin-top:8px">
-      <button class="chip" type="button" id="onlyUnknown" aria-pressed="false">시기 모르는 것만 보기</button>
-    </div>
-    <div class="count" id="count"></div>
     <div class="list" id="items"></div>
   </div>
 </main>
@@ -292,6 +300,14 @@
     <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
   </button>
   <button class="btn btn-grey" id="sheetClose" type="button">닫기</button>
+</div>
+
+<!-- 보기 순서 바텀시트 -->
+<div class="sheet" id="filterSheet" role="dialog" aria-modal="true" aria-labelledby="filterTitle" hidden>
+  <div class="sheet-handle"></div>
+  <h2 id="filterTitle">어떻게 볼까요?</h2>
+  <div role="radiogroup" aria-labelledby="filterTitle" id="filterOpts"></div>
+  <button class="btn btn-grey" id="filterClose" type="button">닫기</button>
 </div>
 
 <script>
@@ -607,7 +623,21 @@ async function ensureItems(box) {
 }
 
 /* ===== 저장된 녹음 ===== */
+const VIEW_OPTS = [
+  ['rec-desc', '최근 녹음부터'],
+  ['rec-asc', '처음 녹음부터'],
+  ['story-asc', '옛날 이야기부터'],
+  ['story-desc', '최근 이야기부터'],
+  ['unknown', '시기 모르는 이야기만']
+];
 let sortMode = 'rec-desc', onlyUnknown = false;
+function setView(mode) {
+  onlyUnknown = mode === 'unknown';
+  sortMode = onlyUnknown ? 'rec-desc' : mode;
+  $('filterLabel').textContent = VIEW_OPTS.find((o) => o[0] === mode)[1];
+  document.querySelectorAll('#filterOpts .opt-row').forEach((r) => r.setAttribute('aria-checked', String(r.dataset.mode === mode)));
+  renderList();
+}
 function sortedItems() {
   let items = allItems.slice();
   if (onlyUnknown) items = items.filter(isUnknown);
@@ -628,9 +658,7 @@ function renderList() {
   const box = $('items');
   const items = sortedItems();
   const unknown = allItems.filter(isUnknown).length;
-  $('count').textContent = !allItems.length ? '' : onlyUnknown
-    ? '시기를 모르는 이야기 ' + items.length + '개'
-    : '모두 ' + allItems.length + '개' + (unknown ? ' · 시기를 모르는 이야기 ' + unknown + '개' : '');
+  $('count').textContent = !allItems.length ? '' : onlyUnknown ? items.length + '개' : '모두 ' + allItems.length + '개';
   if (!items.length) {
     box.replaceChildren(msg(allItems.length ? '시기를 모르는 이야기는 모두 정리했어요' : '첫 이야기를 녹음해 보세요'));
     return;
@@ -796,10 +824,25 @@ function show(name, push) {
   if (name === 'search') setTimeout(() => $('q').focus(), 80);
 }
 
-function openSheet(open) {
+function openSheet(open, id) {
   $('dim').hidden = !open;
-  $('sheet').hidden = !open;
+  $('sheet').hidden = !(open && (id || 'sheet') === 'sheet');
+  $('filterSheet').hidden = !(open && id === 'filterSheet');
 }
+(function buildFilterOpts() {
+  const box = $('filterOpts');
+  for (const [mode, label] of VIEW_OPTS) {
+    const b = el('button', 'opt-row');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(mode === 'rec-desc'));
+    b.dataset.mode = mode;
+    b.appendChild(el('span', '', label));
+    b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
+    b.addEventListener('click', () => { setView(mode); openSheet(false); });
+    box.appendChild(b);
+  }
+})();
 
 /* ===== 시작 ===== */
 $('rec').addEventListener('click', () => { if (isRecording()) stop(false); else start(); });
@@ -812,16 +855,8 @@ document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click'
 }));
 $('navBack').addEventListener('click', () => { if (history.state && history.state.s) history.back(); else show('rec'); });
 window.addEventListener('popstate', () => { openSheet(false); show(history.state && history.state.s ? history.state.s : 'rec'); });
-document.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => {
-  sortMode = b.dataset.sort;
-  document.querySelectorAll('[data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  renderList();
-}));
-$('onlyUnknown').addEventListener('click', () => {
-  onlyUnknown = !onlyUnknown;
-  $('onlyUnknown').setAttribute('aria-pressed', String(onlyUnknown));
-  renderList();
-});
+$('filterBtn').addEventListener('click', () => openSheet(true, 'filterSheet'));
+$('filterClose').addEventListener('click', () => openSheet(false));
 $('ideaBtn').addEventListener('click', nextIdea);
 $('ideaNext').addEventListener('click', nextIdea);
 $('ideaClose').addEventListener('click', closeIdea);
